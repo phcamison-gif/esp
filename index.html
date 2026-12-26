@@ -41,7 +41,6 @@
       z-index: 1;
     }
 
-    /* Superficie Glass genérica */
     .glass {
       background: var(--glass-bg);
       backdrop-filter: blur(26px) saturate(190%);
@@ -52,7 +51,6 @@
       box-shadow: var(--glass-shadow);
     }
 
-    /* Selector flotante superior izquierdo (Comunidades / Provincias / Municipios) */
     .layer-dock {
       position: absolute;
       top: 20px;
@@ -87,7 +85,6 @@
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
     }
 
-    /* Buscador rápido abajo a la izquierda */
     .search-dock {
       position: absolute;
       bottom: 24px;
@@ -114,7 +111,6 @@
       color: var(--text-muted);
     }
 
-    /* Panel lateral derecho iOS Glass */
     .info-panel {
       position: absolute;
       top: 20px;
@@ -132,9 +128,15 @@
       transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
+    .panel-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
     .panel-badge {
       display: inline-flex;
-      align-self: flex-start;
       padding: 5px 12px;
       border-radius: 999px;
       font-size: 11px;
@@ -143,6 +145,32 @@
       letter-spacing: 0.06em;
       background: rgba(0, 122, 255, 0.12);
       color: var(--accent);
+    }
+
+    .data-dot {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .data-dot::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+
+    .data-dot.ok::before {
+      background: #22c55e;
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.6);
+    }
+
+    .data-dot.err::before {
+      background: #f59e0b;
     }
 
     .flag-box {
@@ -162,13 +190,6 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-    }
-
-    .flag-placeholder {
-      font-size: 13px;
-      color: var(--text-muted);
-      text-align: center;
-      padding: 12px;
     }
 
     .region-title {
@@ -237,6 +258,7 @@
       box-shadow: none !important;
       margin: 0 0 84px 20px !important;
     }
+
     .leaflet-control-zoom a {
       background: var(--glass-bg-strong) !important;
       backdrop-filter: blur(18px) saturate(180%);
@@ -246,7 +268,6 @@
       margin-bottom: 6px;
     }
 
-    /* Responsivo en móvil */
     @media (max-width: 768px) {
       .info-panel {
         top: auto;
@@ -283,19 +304,22 @@
 
   <!-- Panel lateral derecho Glass -->
   <aside class="info-panel glass" id="infoPanel">
-    <span class="panel-badge" id="pBadge">España</span>
+    <div class="panel-header-row">
+      <span class="panel-badge" id="pBadge">España</span>
+      <span class="data-dot" id="ineStatus">Cargando INE…</span>
+    </div>
 
     <div class="flag-box" id="pFlagBox">
       <img id="pFlag" src="https://flagcdn.com/w640/es.png" alt="Bandera de España" />
     </div>
 
     <h1 class="region-title" id="pName">Reino de España</h1>
-    <p class="region-sub" id="pSub">Pulsa en cualquier territorio del mapa para ver sus estadísticas y bandera.</p>
+    <p class="region-sub" id="pSub">Pulsa en cualquier territorio del mapa para ver sus estadísticas reales del INE y su bandera.</p>
 
     <div class="stats-grid">
       <div class="stat-card">
         <span class="stat-label">Población</span>
-        <span class="stat-value" id="pPop">48,6 M</span>
+        <span class="stat-value" id="pPop">—</span>
       </div>
       <div class="stat-card">
         <span class="stat-label">Código INE</span>
@@ -326,14 +350,13 @@
 
     map.zoomControl.setPosition('bottomleft');
 
-    // Mapa base realista y limpio (estilo Apple Maps claro)
     L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
       attribution: '&copy; OpenStreetMap &copy; CARTO',
       subdomains: 'abcd',
       maxZoom: 19
     }).addTo(map);
 
-    // 2. Banderas oficiales de las 17 Comunidades Autónomas + Ceuta y Melilla (Wikimedia Commons)
+    // 2. Banderas oficiales de las 17 Comunidades Autónomas + Ceuta y Melilla
     const CCAA_FLAGS = {
       '01': 'https://upload.wikimedia.org/wikipedia/commons/2/20/Flag_of_Andaluc%C3%ADa.svg',
       '02': 'https://upload.wikimedia.org/wikipedia/commons/1/18/Flag_of_Aragon.svg',
@@ -356,17 +379,45 @@
       '19': 'https://upload.wikimedia.org/wikipedia/commons/f/f7/Flag_of_Melilla.svg'
     };
 
-    // URLs de TopoJSON público (es-atlas via jsDelivr)
     const TOPO_URL = 'https://cdn.jsdelivr.net/npm/es-atlas@0.5.0/es/municipalities.json';
+    const INE_JSON_URL = './poblacion.json';
+
     let topoCache = null;
+    let poblacionINE = {};
+    let ineLoaded = false;
     let currentGeoLayer = null;
     let selectedLayer = null;
+    let selectedMeta = null;
     let currentType = 'autonomous_regions';
     let featuresList = [];
 
     const loadingEl = document.getElementById('loading');
+    const ineStatusEl = document.getElementById('ineStatus');
 
-    // Estilo Glass para los polígonos del mapa
+    // 3. Cargar poblacion.json desde tu repositorio
+    async function loadINEData() {
+      try {
+        const res = await fetch(INE_JSON_URL);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        poblacionINE = await res.json();
+        ineLoaded = true;
+        ineStatusEl.textContent = 'INE conectado';
+        ineStatusEl.classList.add('ok');
+
+        // Si ya había un territorio seleccionado, refrescar el dato
+        if (selectedMeta) {
+          updatePanel(selectedMeta.props, selectedMeta.type);
+        } else if (poblacionINE['ES']) {
+          document.getElementById('pPop').textContent =
+            Number(poblacionINE['ES']).toLocaleString('es-ES') + ' hab.';
+        }
+      } catch (err) {
+        console.warn('No se pudo cargar poblacion.json:', err);
+        ineStatusEl.textContent = 'Sin poblacion.json';
+        ineStatusEl.classList.add('err');
+      }
+    }
+
     const defaultStyle = () => ({
       color: 'rgba(255, 255, 255, 0.9)',
       weight: currentType === 'municipalities' ? 0.45 : 1.3,
@@ -388,10 +439,21 @@
       fillOpacity: 0.48
     };
 
+    // Normalizar código INE según la capa (2 dígitos para CCAA/provincias, 5 para municipios)
+    function getNormalizedCode(rawId, type) {
+      const clean = String(rawId ?? '').trim();
+      if (!clean) return '';
+      return type === 'municipalities'
+        ? clean.padStart(5, '0')
+        : clean.padStart(2, '0');
+    }
+
     // Actualizar panel derecho
     function updatePanel(props, type) {
+      selectedMeta = { props, type };
+
       const name = props.name || 'Territorio';
-      const id = String(props.id || '—');
+      const codigo = getNormalizedCode(props.id, type);
       const labels = {
         autonomous_regions: 'Comunidad Autónoma',
         provinces: 'Provincia',
@@ -400,31 +462,34 @@
 
       document.getElementById('pBadge').textContent = labels[type] || 'Territorio';
       document.getElementById('pName').textContent = name;
-      document.getElementById('pCode').textContent = id;
+      document.getElementById('pCode').textContent = codigo || '—';
       document.getElementById('pLayer').textContent = labels[type] || '—';
-      document.getElementById('pSub').textContent =
-        type === 'municipalities'
-          ? 'Datos de población listos para conectar con el INE.'
-          : 'Pulsa en otro territorio o cambia la capa arriba a la izquierda.';
 
-      // Población simulada determinista (hasta conectar el CSV del INE)
-      const seed = [...id].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-      const pop = type === 'autonomous_regions'
-        ? (seed * 125000).toLocaleString('es-ES')
-        : type === 'provinces'
-          ? (seed * 24000).toLocaleString('es-ES')
-          : (150 + (seed * 73)).toLocaleString('es-ES');
-      document.getElementById('pPop').textContent = pop + ' hab.*';
+      // Buscar población real en poblacion.json
+      const popReal = poblacionINE[codigo];
+      if (popReal !== undefined && popReal !== null) {
+        document.getElementById('pPop').textContent =
+          `${Number(popReal).toLocaleString('es-ES')} hab.`;
+        document.getElementById('pSub').textContent =
+          'Población oficial cargada desde poblacion.json.';
+      } else {
+        document.getElementById('pPop').textContent = ineLoaded
+          ? 'Sin dato'
+          : 'Cargando…';
+        document.getElementById('pSub').textContent = ineLoaded
+          ? `No se encontró la clave "${codigo}" en poblacion.json.`
+          : 'Esperando a que cargue poblacion.json…';
+      }
 
       // Bandera
-      const ccaaKey = id.slice(0, 2);
+      const ccaaKey = codigo.slice(0, 2);
       const flagUrl = CCAA_FLAGS[ccaaKey] || 'https://flagcdn.com/w640/es.png';
       const flagImg = document.getElementById('pFlag');
       flagImg.src = flagUrl;
       flagImg.alt = `Bandera de ${name}`;
     }
 
-    // Renderizar capa seleccionada
+    // Renderizar capa geográfica seleccionada
     async function loadLayer(type) {
       currentType = type;
       loadingEl.style.display = 'block';
@@ -484,7 +549,6 @@
       }
     }
 
-    // Botones de capa
     document.querySelectorAll('.layer-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.layer-btn').forEach(b => b.classList.remove('active'));
@@ -493,7 +557,6 @@
       });
     });
 
-    // Buscador rápido
     document.getElementById('searchInput').addEventListener('keydown', (e) => {
       if (e.key !== 'Enter') return;
       const q = e.target.value.trim().toLowerCase();
@@ -506,7 +569,8 @@
       }
     });
 
-    // Carga inicial
+    // Arrancar mapa + datos INE en paralelo
+    loadINEData();
     loadLayer('autonomous_regions');
   </script>
 </body>
