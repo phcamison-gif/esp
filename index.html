@@ -31,7 +31,6 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      /* Fondo minimalista estilo iOS mesh gradient (sin mapa detrás) */
       background:
         radial-gradient(circle at 15% 20%, rgba(191, 219, 254, 0.95) 0%, transparent 45%),
         radial-gradient(circle at 85% 15%, rgba(233, 213, 255, 0.85) 0%, transparent 42%),
@@ -44,6 +43,7 @@
       inset: 0;
       z-index: 1;
       background: transparent !important;
+      filter: drop-shadow(0 18px 32px rgba(15, 23, 42, 0.08));
     }
 
     .glass {
@@ -56,7 +56,6 @@
       box-shadow: var(--glass-shadow);
     }
 
-    /* Selector superior izquierdo */
     .layer-dock {
       position: absolute;
       top: 20px;
@@ -80,9 +79,7 @@
       transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .layer-btn:hover {
-      color: var(--text-main);
-    }
+    .layer-btn:hover { color: var(--text-main); }
 
     .layer-btn.active {
       background: rgba(255, 255, 255, 0.95);
@@ -90,7 +87,6 @@
       box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
     }
 
-    /* Panel lateral derecho iOS Glass */
     .info-panel {
       position: absolute;
       top: 20px;
@@ -170,9 +166,7 @@
       gap: 4px;
     }
 
-    .stat-card.full {
-      grid-column: span 2;
-    }
+    .stat-card.full { grid-column: span 2; }
 
     .stat-label {
       font-size: 10.5px;
@@ -202,9 +196,8 @@
       display: none;
     }
 
-    /* Tooltip flotante minimalista */
     .leaflet-tooltip.glass-tip {
-      background: rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.88);
       backdrop-filter: blur(12px);
       border: 1px solid rgba(255, 255, 255, 0.95);
       border-radius: 10px;
@@ -214,9 +207,7 @@
       padding: 5px 10px;
       box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
     }
-    .leaflet-tooltip.glass-tip::before {
-      display: none;
-    }
+    .leaflet-tooltip.glass-tip::before { display: none; }
 
     .leaflet-control-zoom {
       border: none !important;
@@ -286,7 +277,6 @@
   <script src="https://unpkg.com/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 
   <script>
-    // Mapa sin tiles de fondo, con preferCanvas para máxima nitidez y fluidez en municipios
     const map = L.map('map', {
       preferCanvas: true,
       minZoom: 5,
@@ -297,7 +287,7 @@
 
     map.zoomControl.setPosition('bottomleft');
 
-    // Datos reales de las 17 Comunidades + Ceuta y Melilla
+    // 1. Comunidades Autónomas (Código INE oficial 01–19)
     const CCAA_DATA = {
       '01': { name: 'Andalucía', pop: 8619616, flag: 'https://upload.wikimedia.org/wikipedia/commons/2/20/Flag_of_Andaluc%C3%ADa.svg' },
       '02': { name: 'Aragón', pop: 1347834, flag: 'https://upload.wikimedia.org/wikipedia/commons/1/18/Flag_of_Aragon.svg' },
@@ -320,25 +310,50 @@
       '19': { name: 'Melilla', pop: 85985, flag: 'https://upload.wikimedia.org/wikipedia/commons/f/f7/Flag_of_Melilla.svg' }
     };
 
-    // Normaliza texto para buscar también por nombre si fallase el ID
+    // 2. Relación exacta Provincia (01–52) -> Comunidad Autónoma (01–19)
+    const PROV_TO_CCAA = {
+      '01':'16', '02':'08', '03':'10', '04':'01', '05':'07', '06':'11', '07':'04', '08':'09',
+      '09':'07', '10':'11', '11':'01', '12':'10', '13':'08', '14':'01', '15':'12', '16':'08',
+      '17':'09', '18':'01', '19':'08', '20':'16', '21':'01', '22':'02', '23':'01', '24':'07',
+      '25':'09', '26':'17', '27':'12', '28':'13', '29':'01', '30':'14', '31':'15', '32':'12',
+      '33':'03', '34':'07', '35':'05', '36':'12', '37':'07', '38':'05', '39':'06', '40':'07',
+      '41':'01', '42':'07', '43':'09', '44':'02', '45':'08', '46':'10', '47':'07', '48':'16',
+      '49':'07', '50':'02', '51':'18', '52':'19'
+    };
+
+    // 3. Población de las 50 provincias + Ceuta y Melilla (aprox. Padrón INE)
+    const PROV_POP = {
+      '01':336686, '02':388599, '03':1991259, '04':763030, '05':159764, '06':664970,
+      '07':1219404, '08':5879198, '09':359740, '10':389558, '11':1254291, '12':615849,
+      '13':492591, '14':772464, '15':1128320, '16':198436, '17':822952, '18':937135,
+      '19':279860, '20':726712, '21':533448, '22':228634, '23':618678, '24':446445,
+      '25':451197, '26':324184, '27':324842, '28':7001715, '29':1773136, '30':1568492,
+      '31':678333, '32':304592, '33':1008028, '34':158008, '35':1160027, '36':946710,
+      '37':327089, '38':1068835, '39':590851, '40':156620, '41':1968624, '42':90073,
+      '43':861744, '44':135661, '45':740148, '46':2709433, '47':525398, '48':1156455,
+      '49':165832, '50':983539, '51':83179, '52':85985
+    };
+
     function norm(str) {
-      return String(str || '')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .trim();
+      return String(str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
     }
 
-    function findCCAA(codigo, name) {
-      if (CCAA_DATA[codigo]) return { key: codigo, data: CCAA_DATA[codigo] };
-      const n = norm(name);
-      for (const [key, data] of Object.entries(CCAA_DATA)) {
-        const dn = norm(data.name);
-        if (n && (n.includes(dn) || dn.includes(n))) return { key, data };
+    function findCCAA(codigo, name, type) {
+      if (type === 'autonomous_regions') {
+        if (CCAA_DATA[codigo]) return { key: codigo, data: CCAA_DATA[codigo] };
+        const n = norm(name);
+        for (const [key, data] of Object.entries(CCAA_DATA)) {
+          const dn = norm(data.name);
+          if (n && (n.includes(dn) || dn.includes(n))) return { key, data };
+        }
+        return null;
       }
-      if (n.includes('balear')) return { key: '04', data: CCAA_DATA['04'] };
-      if (n.includes('valencia')) return { key: '10', data: CCAA_DATA['10'] };
-      if (n.includes('euskadi') || n.includes('vasco')) return { key: '16', data: CCAA_DATA['16'] };
+      // Para Provincias y Municipios, traducimos los 2 primeros dígitos (código de provincia) -> CCAA
+      const provCode = codigo.slice(0, 2);
+      const ccaaKey = PROV_TO_CCAA[provCode];
+      if (ccaaKey && CCAA_DATA[ccaaKey]) {
+        return { key: ccaaKey, data: CCAA_DATA[ccaaKey] };
+      }
       return null;
     }
 
@@ -352,18 +367,18 @@
 
     const getStyle = () => ({
       color: currentType === 'municipalities'
-        ? 'rgba(15, 23, 42, 0.28)'
-        : 'rgba(255, 255, 255, 0.95)',
-      weight: currentType === 'municipalities' ? 0.35 : (currentType === 'provinces' ? 0.9 : 1.5),
-      fillColor: currentType === 'municipalities' ? '#ffffff' : '#ffffff',
-      fillOpacity: currentType === 'municipalities' ? 0.72 : 0.78
+        ? 'rgba(15, 23, 42, 0.25)'
+        : 'rgba(15, 23, 42, 0.14)',
+      weight: currentType === 'municipalities' ? 0.3 : (currentType === 'provinces' ? 0.9 : 1.4),
+      fillColor: '#ffffff',
+      fillOpacity: currentType === 'municipalities' ? 0.8 : 0.88
     });
 
     const hoverStyle = {
       color: '#007aff',
       weight: currentType === 'municipalities' ? 1.2 : 2,
       fillColor: '#dbeafe',
-      fillOpacity: 0.92
+      fillOpacity: 0.95
     };
 
     const activeStyle = {
@@ -377,16 +392,10 @@
       const props = feature.properties || {};
       const name = props.name || 'Territorio';
 
-      // Corrección clave: leer feature.id primero (donde lo guarda es-atlas)
       const rawId = String(feature.id ?? props.id ?? props.codigo ?? '').trim();
-      let codigo = rawId
-        ? rawId.padStart(type === 'municipalities' ? 5 : 2, '0')
-        : '';
+      const codigo = rawId ? rawId.padStart(type === 'municipalities' ? 5 : 2, '0') : '';
 
-      const matchCCAA = findCCAA(codigo.slice(0, 2), name);
-      if ((!codigo || codigo === '00') && matchCCAA && type === 'autonomous_regions') {
-        codigo = matchCCAA.key;
-      }
+      const matchCCAA = findCCAA(codigo, name, type);
 
       const labels = {
         autonomous_regions: 'Comunidad Autónoma',
@@ -407,11 +416,16 @@
       if (type === 'autonomous_regions' && matchCCAA) {
         document.getElementById('pPop').textContent = matchCCAA.data.pop.toLocaleString('es-ES') + ' hab.';
         document.getElementById('pSub').textContent = 'Población oficial del territorio seleccionado.';
+      } else if (type === 'provinces' && PROV_POP[codigo]) {
+        document.getElementById('pPop').textContent = PROV_POP[codigo].toLocaleString('es-ES') + ' hab.';
+        document.getElementById('pSub').textContent = matchCCAA
+          ? `Provincia de ${matchCCAA.data.name}.`
+          : 'Población provincial oficial.';
       } else {
         document.getElementById('pPop').textContent = 'Pendiente de JSON';
         document.getElementById('pSub').textContent = matchCCAA
-          ? `Bandera de ${matchCCAA.data.name}.`
-          : 'Conecta tu archivo poblacion.json para ver este nivel.';
+          ? `Municipio de ${matchCCAA.data.name}.`
+          : 'Conecta poblacion.json para ver este municipio.';
       }
     }
 
@@ -438,12 +452,8 @@
               layer.bindTooltip(name, { className: 'glass-tip', sticky: true, direction: 'top' });
             }
             layer.on({
-              mouseover: (e) => {
-                if (e.target !== selectedLayer) e.target.setStyle(hoverStyle);
-              },
-              mouseout: (e) => {
-                if (e.target !== selectedLayer) currentGeoLayer.resetStyle(e.target);
-              },
+              mouseover: (e) => { if (e.target !== selectedLayer) e.target.setStyle(hoverStyle); },
+              mouseout: (e) => { if (e.target !== selectedLayer) currentGeoLayer.resetStyle(e.target); },
               click: (e) => {
                 if (selectedLayer) currentGeoLayer.resetStyle(selectedLayer);
                 selectedLayer = e.target;
