@@ -3,21 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>España Minimalista — Glass UI</title>
+  <title>Régimen Ibérico — Glass UI</title>
 
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
   <style>
     :root {
       --glass-bg: rgba(255, 255, 255, 0.58);
-      --glass-bg-strong: rgba(255, 255, 255, 0.78);
-      --glass-border: rgba(255, 255, 255, 0.85);
+      --glass-bg-strong: rgba(255, 255, 255, 0.80);
+      --glass-border: rgba(255, 255, 255, 0.88);
       --glass-border-bottom: rgba(255, 255, 255, 0.35);
-      --glass-shadow: 0 24px 60px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      --glass-shadow: 0 24px 60px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95);
       --text-main: #0f172a;
       --text-muted: #475569;
-      --accent: #007aff;
-      --radius: 28px;
+      --crimson: #be123c;
+      --crimson-light: #e11d48;
+      --crimson-soft: rgba(190, 18, 60, 0.14);
+      --radius: 26px;
     }
 
     * {
@@ -32,9 +34,9 @@
       height: 100%;
       overflow: hidden;
       background:
-        radial-gradient(circle at 15% 20%, rgba(191, 219, 254, 0.95) 0%, transparent 45%),
-        radial-gradient(circle at 85% 15%, rgba(233, 213, 255, 0.85) 0%, transparent 42%),
-        radial-gradient(circle at 50% 85%, rgba(186, 230, 253, 0.9) 0%, transparent 50%),
+        radial-gradient(circle at 14% 18%, rgba(254, 205, 211, 0.55) 0%, transparent 44%),
+        radial-gradient(circle at 86% 14%, rgba(224, 231, 255, 0.82) 0%, transparent 42%),
+        radial-gradient(circle at 50% 88%, rgba(226, 232, 240, 0.92) 0%, transparent 50%),
         #eef2f7;
     }
 
@@ -43,7 +45,7 @@
       inset: 0;
       z-index: 1;
       background: transparent !important;
-      filter: drop-shadow(0 18px 32px rgba(15, 23, 42, 0.08));
+      filter: drop-shadow(0 18px 34px rgba(15, 23, 42, 0.08));
     }
 
     .glass {
@@ -56,69 +58,246 @@
       box-shadow: var(--glass-shadow);
     }
 
-    .layer-dock {
+    /* HUD superior de partida */
+    .hud-bar {
       position: absolute;
-      top: 20px;
-      left: 20px;
+      top: 18px;
+      left: 18px;
       z-index: 1000;
-      padding: 6px;
+      padding: 8px 14px;
       border-radius: 999px;
       display: flex;
-      gap: 4px;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      max-width: calc(100vw - 380px);
     }
 
-    .layer-btn {
+    .hud-item {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+      padding: 2px 6px;
+    }
+
+    .hud-label {
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .hud-val {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .hud-val.crimson { color: var(--crimson); }
+
+    .tension-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tension-bar {
+      width: 68px;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.12);
+      overflow: hidden;
+    }
+
+    .tension-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f59e0b, #be123c);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    /* Selector de capas y botón de políticas */
+    .top-controls {
+      position: absolute;
+      top: 74px;
+      left: 18px;
+      z-index: 1000;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .layer-dock {
+      padding: 5px;
+      border-radius: 999px;
+      display: flex;
+      gap: 3px;
+    }
+
+    .layer-btn, .pill-btn {
       border: none;
       background: transparent;
       color: var(--text-muted);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
-      padding: 9px 16px;
+      padding: 8px 14px;
       border-radius: 999px;
       cursor: pointer;
-      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .layer-btn:hover { color: var(--text-main); }
+    .layer-btn:hover, .pill-btn:hover { color: var(--text-main); }
 
     .layer-btn.active {
       background: rgba(255, 255, 255, 0.95);
-      color: var(--accent);
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+      color: var(--crimson);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
     }
 
-    .info-panel {
+    .pill-btn.policy-trigger {
+      color: var(--crimson);
+      font-weight: 700;
+      padding: 10px 16px;
+    }
+
+    /* Panel de Políticas (desplegable Glass) */
+    .policies-drawer {
       position: absolute;
-      top: 20px;
-      right: 20px;
-      bottom: 20px;
-      width: 340px;
-      max-width: calc(100vw - 40px);
-      z-index: 1000;
-      border-radius: var(--radius);
-      padding: 24px;
+      top: 124px;
+      left: 18px;
+      width: 310px;
+      max-height: calc(100vh - 150px);
+      overflow-y: auto;
+      z-index: 1001;
+      border-radius: 22px;
+      padding: 16px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .policies-drawer.open { display: flex; }
+
+    .policy-title {
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-main);
+      margin-bottom: 2px;
+    }
+
+    .policy-card {
+      background: var(--glass-bg-strong);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 16px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 4px;
+    }
+
+    .policy-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .policy-desc {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .policy-btn {
+      margin-top: 6px;
+      border: none;
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--crimson);
+      color: #fff;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+
+    .policy-btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .policy-btn:disabled {
+      background: rgba(15, 23, 42, 0.12);
+      color: var(--text-muted);
+      cursor: not-allowed;
+    }
+
+    .policy-btn.bought {
+      background: rgba(22, 163, 74, 0.15);
+      color: #15803d;
+    }
+
+    /* Panel lateral derecho iOS Glass */
+    .info-panel {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      bottom: 18px;
+      width: 342px;
+      max-width: calc(100vw - 36px);
+      z-index: 1000;
+      border-radius: var(--radius);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
       overflow-y: auto;
+    }
+
+    .panel-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
     }
 
     .panel-badge {
       display: inline-flex;
-      align-self: flex-start;
-      padding: 5px 12px;
+      padding: 5px 11px;
       border-radius: 999px;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      background: rgba(0, 122, 255, 0.14);
-      color: var(--accent);
+      background: var(--crimson-soft);
+      color: var(--crimson);
+    }
+
+    .status-chip {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.07);
+      color: var(--text-muted);
+    }
+
+    .status-chip.owned {
+      background: rgba(190, 18, 60, 0.16);
+      color: var(--crimson);
+    }
+
+    .status-chip.neighbor {
+      background: rgba(245, 158, 11, 0.18);
+      color: #b45309;
     }
 
     .flag-box {
       width: 100%;
-      height: 158px;
+      height: 132px;
       border-radius: 18px;
       overflow: hidden;
       background: rgba(255, 255, 255, 0.65);
@@ -126,7 +305,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
     }
 
     .flag-box img {
@@ -136,7 +315,7 @@
     }
 
     .region-title {
-      font-size: 26px;
+      font-size: 24px;
       font-weight: 700;
       letter-spacing: -0.025em;
       color: var(--text-main);
@@ -144,32 +323,32 @@
     }
 
     .region-sub {
-      font-size: 13.5px;
+      font-size: 12.5px;
       color: var(--text-muted);
-      margin-top: -10px;
-      line-height: 1.4;
+      margin-top: -8px;
+      line-height: 1.35;
     }
 
     .stats-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
+      gap: 9px;
     }
 
     .stat-card {
       background: var(--glass-bg-strong);
       border: 1px solid rgba(255, 255, 255, 0.9);
-      border-radius: 18px;
-      padding: 14px;
+      border-radius: 15px;
+      padding: 11px 12px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
     }
 
     .stat-card.full { grid-column: span 2; }
 
     .stat-label {
-      font-size: 10.5px;
+      font-size: 9.5px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.05em;
@@ -177,16 +356,41 @@
     }
 
     .stat-value {
-      font-size: 17px;
+      font-size: 14.5px;
       font-weight: 700;
       color: var(--text-main);
-      word-break: break-word;
+    }
+
+    .action-btn {
+      width: 100%;
+      border: none;
+      border-radius: 16px;
+      padding: 13px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(135deg, #e11d48, #9f1239);
+      box-shadow: 0 10px 24px rgba(190, 18, 60, 0.28);
+      transition: all 0.2s ease;
+    }
+
+    .action-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 28px rgba(190, 18, 60, 0.36);
+    }
+
+    .action-btn:disabled {
+      background: rgba(15, 23, 42, 0.14);
+      color: var(--text-muted);
+      box-shadow: none;
+      cursor: not-allowed;
     }
 
     .loading-pill {
       position: absolute;
-      top: 76px;
-      left: 20px;
+      bottom: 24px;
+      left: 18px;
       z-index: 1000;
       padding: 8px 14px;
       border-radius: 999px;
@@ -197,7 +401,7 @@
     }
 
     .leaflet-tooltip.glass-tip {
-      background: rgba(255, 255, 255, 0.88);
+      background: rgba(255, 255, 255, 0.9);
       backdrop-filter: blur(12px);
       border: 1px solid rgba(255, 255, 255, 0.95);
       border-radius: 10px;
@@ -212,7 +416,7 @@
     .leaflet-control-zoom {
       border: none !important;
       box-shadow: none !important;
-      margin: 0 0 24px 20px !important;
+      margin: 0 0 24px 18px !important;
     }
     .leaflet-control-zoom a {
       background: var(--glass-bg-strong) !important;
@@ -223,15 +427,17 @@
       margin-bottom: 6px;
     }
 
-    @media (max-width: 768px) {
+    @media (max-width: 820px) {
+      .hud-bar { max-width: calc(100vw - 36px); }
       .info-panel {
         top: auto;
         left: 12px;
         right: 12px;
         bottom: 12px;
         width: auto;
-        max-height: 44vh;
+        max-height: 46vh;
       }
+      .top-controls { top: 82px; }
     }
   </style>
 </head>
@@ -239,38 +445,93 @@
 
   <div id="map"></div>
 
-  <div class="layer-dock glass">
-    <button class="layer-btn active" data-layer="autonomous_regions">Comunidades</button>
-    <button class="layer-btn" data-layer="provinces">Provincias</button>
-    <button class="layer-btn" data-layer="municipalities">Municipios</button>
+  <!-- HUD superior de partida -->
+  <div class="hud-bar glass">
+    <div class="hud-item">
+      <span class="hud-label">Poder (PP)</span>
+      <span class="hud-val crimson" id="hudPP">120</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-label">Ingresos</span>
+      <span class="hud-val" id="hudIncome">+0/s</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-label">Municipios</span>
+      <span class="hud-val" id="hudOwned">0</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-label">Población</span>
+      <span class="hud-val" id="hudPop">0</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-label">Tensión</span>
+      <div class="tension-wrap">
+        <div class="tension-bar"><div class="tension-fill" id="tensionFill"></div></div>
+        <span class="hud-val" id="hudTension">0%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controles de capa y políticas -->
+  <div class="top-controls">
+    <div class="layer-dock glass">
+      <button class="layer-btn active" data-layer="municipalities">Municipios</button>
+      <button class="layer-btn" data-layer="provinces">Provincias</button>
+      <button class="layer-btn" data-layer="autonomous_regions">Comunidades</button>
+    </div>
+    <button class="pill-btn policy-trigger glass" id="policyToggle">Políticas</button>
+  </div>
+
+  <!-- Desplegable de Políticas -->
+  <div class="policies-drawer glass" id="policiesDrawer">
+    <div class="policy-title">Políticas del Régimen</div>
+    <div id="policiesList"></div>
   </div>
 
   <div id="loading" class="loading-pill glass">Cargando capa geográfica…</div>
 
+  <!-- Panel lateral derecho Glass -->
   <aside class="info-panel glass">
-    <span class="panel-badge" id="pBadge">España</span>
-
-    <div class="flag-box">
-      <img id="pFlag" src="https://flagcdn.com/w640/es.png" alt="Bandera de España" />
+    <div class="panel-header-row">
+      <span class="panel-badge" id="pBadge">España</span>
+      <span class="status-chip" id="pStateChip">Sin sede</span>
     </div>
 
-    <h1 class="region-title" id="pName">Reino de España</h1>
-    <p class="region-sub" id="pSub">Pulsa en cualquier comunidad, provincia o municipio para ver sus datos y bandera.</p>
+    <div class="flag-box">
+      <img id="pFlag" src="https://flagcdn.com/w640/es.png" alt="Bandera" />
+    </div>
+
+    <h1 class="region-title" id="pName">Elige tu capital</h1>
+    <p class="region-sub" id="pSub">Pulsa en cualquier municipio del mapa para iniciar tu régimen en rojo carmesí.</p>
 
     <div class="stats-grid">
       <div class="stat-card">
         <span class="stat-label">Población</span>
-        <span class="stat-value" id="pPop">48.619.695 hab.</span>
+        <span class="stat-value" id="pPop">—</span>
       </div>
       <div class="stat-card">
         <span class="stat-label">Código INE</span>
         <span class="stat-value" id="pCode">ES</span>
       </div>
-      <div class="stat-card full">
-        <span class="stat-label">Capa seleccionada</span>
-        <span class="stat-value" id="pLayer">Vista nacional</span>
+      <div class="stat-card">
+        <span class="stat-label">Relieve</span>
+        <span class="stat-value" id="pTerrain">—</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Economía</span>
+        <span class="stat-value" id="pEcon">—</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Defensa</span>
+        <span class="stat-value" id="pDef">—</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Ingresos</span>
+        <span class="stat-value" id="pGain">—</span>
       </div>
     </div>
+
+    <button class="action-btn" id="actionBtn" disabled>Selecciona un municipio</button>
   </aside>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -283,34 +544,33 @@
       maxZoom: 15,
       zoomControl: true,
       attributionControl: false
-    }).setView([40.0, -3.5], 6);
+    }).setView([40.2, -3.6], 6);
 
     map.zoomControl.setPosition('bottomleft');
 
-    // 1. Comunidades Autónomas (Código INE oficial 01–19)
+    // Datos de Comunidades Autónomas + relieve y perfil económico para realismo
     const CCAA_DATA = {
-      '01': { name: 'Andalucía', pop: 8619616, flag: 'https://upload.wikimedia.org/wikipedia/commons/2/20/Flag_of_Andaluc%C3%ADa.svg' },
-      '02': { name: 'Aragón', pop: 1347834, flag: 'https://upload.wikimedia.org/wikipedia/commons/1/18/Flag_of_Aragon.svg' },
-      '03': { name: 'Asturias', pop: 1008028, flag: 'https://upload.wikimedia.org/wikipedia/commons/3/3e/Flag_of_Asturias.svg' },
-      '04': { name: 'Illes Balears', pop: 1219404, flag: 'https://upload.wikimedia.org/wikipedia/commons/7/7b/Flag_of_the_Balearic_Islands.svg' },
-      '05': { name: 'Canarias', pop: 2228862, flag: 'https://upload.wikimedia.org/wikipedia/commons/b/b0/Flag_of_the_Canary_Islands.svg' },
-      '06': { name: 'Cantabria', pop: 590851, flag: 'https://upload.wikimedia.org/wikipedia/commons/3/30/Flag_of_Cantabria.svg' },
-      '07': { name: 'Castilla y León', pop: 2388350, flag: 'https://upload.wikimedia.org/wikipedia/commons/1/13/Flag_of_Castile_and_Le%C3%B3n.svg' },
-      '08': { name: 'Castilla-La Mancha', pop: 2098853, flag: 'https://upload.wikimedia.org/wikipedia/commons/a/a4/Flag_of_Castile-La_Mancha.svg' },
-      '09': { name: 'Cataluña', pop: 8012231, flag: 'https://upload.wikimedia.org/wikipedia/commons/c/ce/Flag_of_Catalonia.svg' },
-      '10': { name: 'Comunitat Valenciana', pop: 5319285, flag: 'https://upload.wikimedia.org/wikipedia/commons/0/00/Flag_of_the_Valencian_Community_%282x3%29.svg' },
-      '11': { name: 'Extremadura', pop: 1054681, flag: 'https://upload.wikimedia.org/wikipedia/commons/4/4d/Flag_of_Extremadura_%28with_coat_of_arms%29.svg' },
-      '12': { name: 'Galicia', pop: 2705833, flag: 'https://upload.wikimedia.org/wikipedia/commons/6/64/Flag_of_Galicia.svg' },
-      '13': { name: 'Comunidad de Madrid', pop: 7001715, flag: 'https://upload.wikimedia.org/wikipedia/commons/9/9c/Flag_of_the_Community_of_Madrid.svg' },
-      '14': { name: 'Región de Murcia', pop: 1568492, flag: 'https://upload.wikimedia.org/wikipedia/commons/a/a5/Flag_of_the_Region_of_Murcia.svg' },
-      '15': { name: 'Navarra', pop: 678333, flag: 'https://upload.wikimedia.org/wikipedia/commons/3/36/Bandera_de_Navarra.svg' },
-      '16': { name: 'País Vasco', pop: 2227684, flag: 'https://upload.wikimedia.org/wikipedia/commons/2/2d/Flag_of_the_Basque_Country.svg' },
-      '17': { name: 'La Rioja', pop: 324184, flag: 'https://upload.wikimedia.org/wikipedia/commons/d/db/Flag_of_La_Rioja_%28with_coat_of_arms%29.svg' },
-      '18': { name: 'Ceuta', pop: 83179, flag: 'https://upload.wikimedia.org/wikipedia/commons/f/fd/Flag_Ceuta.svg' },
-      '19': { name: 'Melilla', pop: 85985, flag: 'https://upload.wikimedia.org/wikipedia/commons/f/f7/Flag_of_Melilla.svg' }
+      '01': { name: 'Andalucía', pop: 8619616, terrain: 'Valle y Costa', econ: 'Turístico', defMult: 1.0, incMult: 1.05, flag: 'https://upload.wikimedia.org/wikipedia/commons/2/20/Flag_of_Andaluc%C3%ADa.svg' },
+      '02': { name: 'Aragón', pop: 1347834, terrain: 'Valle / Pirineo', econ: 'Logístico', defMult: 1.15, incMult: 1.0, flag: 'https://upload.wikimedia.org/wikipedia/commons/1/18/Flag_of_Aragon.svg' },
+      '03': { name: 'Asturias', pop: 1008028, terrain: 'Alta Montaña', econ: 'Industrial', defMult: 1.3, incMult: 1.1, flag: 'https://upload.wikimedia.org/wikipedia/commons/3/3e/Flag_of_Asturias.svg' },
+      '04': { name: 'Illes Balears', pop: 1219404, terrain: 'Insular', econ: 'Turístico', defMult: 1.25, incMult: 1.3, flag: 'https://upload.wikimedia.org/wikipedia/commons/7/7b/Flag_of_the_Balearic_Islands.svg' },
+      '05': { name: 'Canarias', pop: 2228862, terrain: 'Insular Volcánico', econ: 'Turístico', defMult: 1.3, incMult: 1.2, flag: 'https://upload.wikimedia.org/wikipedia/commons/b/b0/Flag_of_the_Canary_Islands.svg' },
+      '06': { name: 'Cantabria', pop: 590851, terrain: 'Cornisa Montaña', econ: 'Servicios', defMult: 1.25, incMult: 1.0, flag: 'https://upload.wikimedia.org/wikipedia/commons/3/30/Flag_of_Cantabria.svg' },
+      '07': { name: 'Castilla y León', pop: 2388350, terrain: 'Meseta Norte', econ: 'Agrícola', defMult: 0.95, incMult: 0.95, flag: 'https://upload.wikimedia.org/wikipedia/commons/1/13/Flag_of_Castile_and_Le%C3%B3n.svg' },
+      '08': { name: 'Castilla-La Mancha', pop: 2098853, terrain: 'Meseta Sur', econ: 'Agrícola', defMult: 0.9, incMult: 0.95, flag: 'https://upload.wikimedia.org/wikipedia/commons/a/a4/Flag_of_Castile-La_Mancha.svg' },
+      '09': { name: 'Cataluña', pop: 8012231, terrain: 'Costa y Sierra', econ: 'Industrial', defMult: 1.2, incMult: 1.28, flag: 'https://upload.wikimedia.org/wikipedia/commons/c/ce/Flag_of_Catalonia.svg' },
+      '10': { name: 'Comunitat Valenciana', pop: 5319285, terrain: 'Litoral', econ: 'Turístico', defMult: 1.05, incMult: 1.15, flag: 'https://upload.wikimedia.org/wikipedia/commons/0/00/Flag_of_the_Valencian_Community_%282x3%29.svg' },
+      '11': { name: 'Extremadura', pop: 1054681, terrain: 'Dehesa / Llano', econ: 'Agrícola', defMult: 0.9, incMult: 0.92, flag: 'https://upload.wikimedia.org/wikipedia/commons/4/4d/Flag_of_Extremadura_%28with_coat_of_arms%29.svg' },
+      '12': { name: 'Galicia', pop: 2705833, terrain: 'Montaña y Rías', econ: 'Pesquero', defMult: 1.22, incMult: 1.02, flag: 'https://upload.wikimedia.org/wikipedia/commons/6/64/Flag_of_Galicia.svg' },
+      '13': { name: 'Comunidad de Madrid', pop: 7001715, terrain: 'Meseta Central', econ: 'Financiero', defMult: 1.25, incMult: 1.38, flag: 'https://upload.wikimedia.org/wikipedia/commons/9/9c/Flag_of_the_Community_of_Madrid.svg' },
+      '14': { name: 'Región de Murcia', pop: 1568492, terrain: 'Costa / Huerta', econ: 'Agroindustria', defMult: 1.0, incMult: 1.05, flag: 'https://upload.wikimedia.org/wikipedia/commons/a/a5/Flag_of_the_Region_of_Murcia.svg' },
+      '15': { name: 'Navarra', pop: 678333, terrain: 'Pirineo / Valle', econ: 'Industrial', defMult: 1.2, incMult: 1.22, flag: 'https://upload.wikimedia.org/wikipedia/commons/3/36/Bandera_de_Navarra.svg' },
+      '16': { name: 'País Vasco', pop: 2227684, terrain: 'Alta Montaña', econ: 'Industrial', defMult: 1.32, incMult: 1.35, flag: 'https://upload.wikimedia.org/wikipedia/commons/2/2d/Flag_of_the_Basque_Country.svg' },
+      '17': { name: 'La Rioja', pop: 324184, terrain: 'Valle del Ebro', econ: 'Vinícola', defMult: 1.0, incMult: 1.12, flag: 'https://upload.wikimedia.org/wikipedia/commons/d/db/Flag_of_La_Rioja_%28with_coat_of_arms%29.svg' },
+      '18': { name: 'Ceuta', pop: 83179, terrain: 'Plaza Costera', econ: 'Portuario', defMult: 1.35, incMult: 1.1, flag: 'https://upload.wikimedia.org/wikipedia/commons/f/fd/Flag_Ceuta.svg' },
+      '19': { name: 'Melilla', pop: 85985, terrain: 'Plaza Costera', econ: 'Portuario', defMult: 1.35, incMult: 1.1, flag: 'https://upload.wikimedia.org/wikipedia/commons/f/f7/Flag_of_Melilla.svg' }
     };
 
-    // 2. Relación exacta Provincia (01–52) -> Comunidad Autónoma (01–19)
     const PROV_TO_CCAA = {
       '01':'16', '02':'08', '03':'10', '04':'01', '05':'07', '06':'11', '07':'04', '08':'09',
       '09':'07', '10':'11', '11':'01', '12':'10', '13':'08', '14':'01', '15':'12', '16':'08',
@@ -321,7 +581,6 @@
       '49':'07', '50':'02', '51':'18', '52':'19'
     };
 
-    // 3. Población de las 50 provincias + Ceuta y Melilla (aprox. Padrón INE)
     const PROV_POP = {
       '01':336686, '02':388599, '03':1991259, '04':763030, '05':159764, '06':664970,
       '07':1219404, '08':5879198, '09':359740, '10':389558, '11':1254291, '12':615849,
@@ -334,73 +593,193 @@
       '49':165832, '50':983539, '51':83179, '52':85985
     };
 
-    function norm(str) {
-      return String(str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-    }
+    // Estado del juego
+    let muniPop = {};
+    fetch('./poblacion.json')
+      .then(r => r.json())
+      .then(data => { muniPop = data; })
+      .catch(() => console.warn('No se encontró poblacion.json'));
 
-    function findCCAA(codigo, name, type) {
-      if (type === 'autonomous_regions') {
-        if (CCAA_DATA[codigo]) return { key: codigo, data: CCAA_DATA[codigo] };
-        const n = norm(name);
-        for (const [key, data] of Object.entries(CCAA_DATA)) {
-          const dn = norm(data.name);
-          if (n && (n.includes(dn) || dn.includes(n))) return { key, data };
-        }
-        return null;
-      }
-      // Para Provincias y Municipios, traducimos los 2 primeros dígitos (código de provincia) -> CCAA
-      const provCode = codigo.slice(0, 2);
-      const ccaaKey = PROV_TO_CCAA[provCode];
-      if (ccaaKey && CCAA_DATA[ccaaKey]) {
-        return { key: ccaaKey, data: CCAA_DATA[ccaaKey] };
-      }
-      return null;
-    }
+    const game = {
+      started: false,
+      pp: 120,
+      tension: 0,
+      owned: new Set(),
+      neighbors: new Set(),
+      totalPop: 0,
+      incomePerSec: 0,
+      costDiscount: 1,
+      incomeBonus: 1,
+      tensionMult: 1,
+      policies: [
+        { id: 'prop', name: 'Propaganda Digital', desc: '-20% en el coste de conquista de municipios.', cost: 90, bought: false, apply: () => game.costDiscount *= 0.8 },
+        { id: 'tax', name: 'Recaudación Central', desc: '+45% en los Puntos de Poder por segundo.', cost: 140, bought: false, apply: () => game.incomeBonus *= 1.45 },
+        { id: 'ctrl', name: 'Control Territorial', desc: 'Reduce un 35% el aumento de tensión.', cost: 180, bought: false, apply: () => game.tensionMult *= 0.65 },
+        { id: 'log', name: 'Red Logística', desc: '-25% extra en el coste de expansión.', cost: 260, bought: false, apply: () => game.costDiscount *= 0.75 }
+      ]
+    };
 
     const TOPO_URL = 'https://cdn.jsdelivr.net/npm/es-atlas@0.5.0/es/municipalities.json';
     let topoCache = null;
     let currentGeoLayer = null;
     let selectedLayer = null;
-    let currentType = 'autonomous_regions';
-    let muniPop = {};
-    fetch('./poblacion.json')
-      .then(r => r.json())
-      .then(data => { muniPop = data; })
-      .catch(() => console.warn('Aún no se ha subido poblacion.json'));
+    let selectedFeature = null;
+    let currentType = 'municipalities';
+
+    const muniLayers = new Map();
+    const muniBounds = new Map();
 
     const loadingEl = document.getElementById('loading');
 
-    const getStyle = () => ({
-      color: currentType === 'municipalities'
-        ? 'rgba(15, 23, 42, 0.25)'
-        : 'rgba(15, 23, 42, 0.14)',
-      weight: currentType === 'municipalities' ? 0.3 : (currentType === 'provinces' ? 0.9 : 1.4),
-      fillColor: '#ffffff',
-      fillOpacity: currentType === 'municipalities' ? 0.8 : 0.88
-    });
+    function getCCAA(codigo, type) {
+      const key = type === 'autonomous_regions' ? codigo : PROV_TO_CCAA[codigo.slice(0, 2)];
+      return CCAA_DATA[key] || null;
+    }
 
-    const hoverStyle = {
-      color: '#007aff',
-      weight: currentType === 'municipalities' ? 1.2 : 2,
-      fillColor: '#dbeafe',
-      fillOpacity: 0.95
-    };
+    function getMuniStats(codigo) {
+      const ccaa = getCCAA(codigo, 'municipalities') || { terrain: 'Meseta', econ: 'Mixta', defMult: 1, incMult: 1 };
+      const pop = muniPop[codigo] ?? 1200;
+      const baseCost = Math.round((16 + Math.sqrt(pop) * 0.42) * ccaa.defMult * game.costDiscount);
+      const income = Math.max(1, Math.round((0.6 + Math.sqrt(pop) * 0.06) * ccaa.incMult * game.incomeBonus * 10) / 10);
+      const defense = Math.round((10 + Math.sqrt(pop) * 0.3) * ccaa.defMult);
+      return { pop, cost: Math.max(8, baseCost), income, defense, ccaa };
+    }
 
-    const activeStyle = {
-      color: '#007aff',
-      weight: 2.2,
-      fillColor: '#007aff',
-      fillOpacity: 0.28
-    };
+    function styleForFeature(feature) {
+      const rawId = String(feature.id ?? feature.properties?.id ?? '').trim();
+      const codigo = rawId ? rawId.padStart(currentType === 'municipalities' ? 5 : 2, '0') : '';
+
+      if (currentType === 'municipalities') {
+        if (game.owned.has(codigo)) {
+          return {
+            color: '#fff1f2',
+            weight: 0.65,
+            fillColor: '#be123c',
+            fillOpacity: 0.88
+          };
+        }
+        if (game.started && game.neighbors.has(codigo)) {
+          return {
+            color: '#be123c',
+            weight: 0.85,
+            fillColor: '#fda4af',
+            fillOpacity: 0.48
+          };
+        }
+        return {
+          color: 'rgba(15, 23, 42, 0.22)',
+          weight: 0.3,
+          fillColor: '#ffffff',
+          fillOpacity: 0.82
+        };
+      }
+
+      return {
+        color: 'rgba(15, 23, 42, 0.16)',
+        weight: currentType === 'provinces' ? 0.9 : 1.4,
+        fillColor: '#ffffff',
+        fillOpacity: 0.86
+      };
+    }
+
+    function recalculateNeighbors(newCode) {
+      const targetB = muniBounds.get(newCode);
+      if (!targetB) return;
+
+      // Pequeña tolerancia para detectar polígonos colindantes reales en el mapa
+      const pad = 0.012;
+      const expanded = L.latLngBounds(
+        [targetB.getSouth() - pad, targetB.getWest() - pad],
+        [targetB.getNorth() + pad, targetB.getEast() + pad]
+      );
+
+      for (const [cod, b] of muniBounds.entries()) {
+        if (cod === newCode || game.owned.has(cod)) continue;
+        if (expanded.intersects(b)) {
+          game.neighbors.add(cod);
+          const lyr = muniLayers.get(cod);
+          if (lyr) lyr.setStyle(styleForFeature(lyr.feature));
+        }
+      }
+      game.neighbors.delete(newCode);
+    }
+
+    function updateHUD() {
+      document.getElementById('hudPP').textContent = Math.floor(game.pp).toLocaleString('es-ES');
+      document.getElementById('hudIncome').textContent = `+${game.incomePerSec.toFixed(1)}/s`;
+      document.getElementById('hudOwned').textContent = game.owned.size;
+      document.getElementById('hudPop').textContent = game.totalPop.toLocaleString('es-ES');
+      const t = Math.min(100, Math.round(game.tension));
+      document.getElementById('hudTension').textContent = `${t}%`;
+      document.getElementById('tensionFill').style.width = `${t}%`;
+    }
+
+    function renderPolicies() {
+      const list = document.getElementById('policiesList');
+      list.innerHTML = '';
+      game.policies.forEach(p => {
+        const card = document.createElement('div');
+        card.className = 'policy-card';
+        card.innerHTML = `
+          <div class="policy-head"><span>${p.name}</span><span>${p.cost} PP</span></div>
+          <div class="policy-desc">${p.desc}</div>
+        `;
+        const btn = document.createElement('button');
+        btn.className = `policy-btn ${p.bought ? 'bought' : ''}`;
+        btn.disabled = p.bought || game.pp < p.cost;
+        btn.textContent = p.bought ? 'Activada' : `Activar (${p.cost} PP)`;
+        btn.onclick = () => {
+          if (p.bought || game.pp < p.cost) return;
+          game.pp -= p.cost;
+          p.bought = true;
+          p.apply();
+          recomputeIncome();
+          updateHUD();
+          renderPolicies();
+          if (selectedFeature) updatePanel(selectedFeature, currentType);
+        };
+        card.appendChild(btn);
+        list.appendChild(card);
+      });
+    }
+
+    function recomputeIncome() {
+      let inc = 0;
+      for (const cod of game.owned) {
+        inc += getMuniStats(cod).income;
+      }
+      game.incomePerSec = inc;
+    }
+
+    function conquerMunicipality(codigo, isCapital = false) {
+      const stats = getMuniStats(codigo);
+      if (!isCapital) {
+        if (game.pp < stats.cost) return;
+        game.pp -= stats.cost;
+        game.tension = Math.min(100, game.tension + (0.35 + stats.pop / 350000) * game.tensionMult);
+      } else {
+        game.started = true;
+      }
+
+      game.owned.add(codigo);
+      game.totalPop += stats.pop;
+      recomputeIncome();
+
+      const lyr = muniLayers.get(codigo);
+      if (lyr) lyr.setStyle(styleForFeature(lyr.feature));
+
+      recalculateNeighbors(codigo);
+      updateHUD();
+      if (selectedFeature) updatePanel(selectedFeature, currentType);
+    }
 
     function updatePanel(feature, type) {
+      selectedFeature = feature;
       const props = feature.properties || {};
       const name = props.name || 'Territorio';
-
-      const rawId = String(feature.id ?? props.id ?? props.codigo ?? '').trim();
+      const rawId = String(feature.id ?? props.id ?? '').trim();
       const codigo = rawId ? rawId.padStart(type === 'municipalities' ? 5 : 2, '0') : '';
-
-      const matchCCAA = findCCAA(codigo, name, type);
+      const ccaa = getCCAA(codigo, type);
 
       const labels = {
         autonomous_regions: 'Comunidad Autónoma',
@@ -411,29 +790,58 @@
       document.getElementById('pBadge').textContent = labels[type];
       document.getElementById('pName').textContent = name;
       document.getElementById('pCode').textContent = codigo || '—';
-      document.getElementById('pLayer').textContent = labels[type];
 
       const flagImg = document.getElementById('pFlag');
       flagImg.onerror = () => { flagImg.src = 'https://flagcdn.com/w640/es.png'; };
-      flagImg.src = matchCCAA ? matchCCAA.data.flag : 'https://flagcdn.com/w640/es.png';
-      flagImg.alt = `Bandera de ${name}`;
+      flagImg.src = ccaa ? ccaa.flag : 'https://flagcdn.com/w640/es.png';
 
-      if (type === 'autonomous_regions' && matchCCAA) {
-        document.getElementById('pPop').textContent = matchCCAA.data.pop.toLocaleString('es-ES') + ' hab.';
-        document.getElementById('pSub').textContent = 'Población oficial del territorio seleccionado.';
-      } else if (type === 'provinces' && PROV_POP[codigo]) {
-        document.getElementById('pPop').textContent = PROV_POP[codigo].toLocaleString('es-ES') + ' hab.';
-        document.getElementById('pSub').textContent = matchCCAA
-          ? `Provincia de ${matchCCAA.data.name}.`
-          : 'Población provincial oficial.';
-      } else if (type === 'municipalities') {
-        const p = muniPop[codigo];
-        document.getElementById('pPop').textContent = p !== undefined
-          ? p.toLocaleString('es-ES') + ' hab.'
-          : 'Sin dato en JSON';
-        document.getElementById('pSub').textContent = matchCCAA
-          ? `Municipio de ${matchCCAA.data.name}.`
-          : 'Municipio de España.';
+      const chip = document.getElementById('pStateChip');
+      const btn = document.getElementById('actionBtn');
+
+      if (type === 'municipalities') {
+        const s = getMuniStats(codigo);
+        document.getElementById('pPop').textContent = s.pop.toLocaleString('es-ES') + ' hab.';
+        document.getElementById('pTerrain').textContent = s.ccaa.terrain;
+        document.getElementById('pEcon').textContent = s.ccaa.econ;
+        document.getElementById('pDef').textContent = s.defense;
+        document.getElementById('pGain').textContent = `+${s.income}/s`;
+        document.getElementById('pSub').textContent = ccaa ? `Municipio de ${ccaa.name}.` : 'Municipio de España.';
+
+        if (!game.started) {
+          chip.className = 'status-chip';
+          chip.textContent = 'Disponible';
+          btn.disabled = false;
+          btn.textContent = 'Establecer capital del régimen';
+          btn.onclick = () => conquerMunicipality(codigo, true);
+        } else if (game.owned.has(codigo)) {
+          chip.className = 'status-chip owned';
+          chip.textContent = 'Bajo control';
+          btn.disabled = true;
+          btn.textContent = 'Territorio controlado';
+        } else if (game.neighbors.has(codigo)) {
+          chip.className = 'status-chip neighbor';
+          chip.textContent = 'Vecino';
+          btn.disabled = game.pp < s.cost;
+          btn.textContent = `Conquistar (${s.cost} PP)`;
+          btn.onclick = () => conquerMunicipality(codigo, false);
+        } else {
+          chip.className = 'status-chip';
+          chip.textContent = 'Lejano';
+          btn.disabled = true;
+          btn.textContent = 'Solo municipios vecinos';
+        }
+      } else {
+        const pop = type === 'autonomous_regions' ? (ccaa?.pop ?? 0) : (PROV_POP[codigo] ?? 0);
+        document.getElementById('pPop').textContent = pop ? pop.toLocaleString('es-ES') + ' hab.' : '—';
+        document.getElementById('pTerrain').textContent = ccaa?.terrain || '—';
+        document.getElementById('pEcon').textContent = ccaa?.econ || '—';
+        document.getElementById('pDef').textContent = '—';
+        document.getElementById('pGain').textContent = '—';
+        document.getElementById('pSub').textContent = 'Cambia a la capa Municipios para expandir el régimen.';
+        chip.className = 'status-chip';
+        chip.textContent = 'Vista info';
+        btn.disabled = true;
+        btn.textContent = 'Disponible en capa Municipios';
       }
     }
 
@@ -449,25 +857,49 @@
           map.removeLayer(currentGeoLayer);
           selectedLayer = null;
         }
-        const objKey = topoCache.objects[type] ? type : Object.keys(topoCache.objects)[0];
-        const geojson = topojson.feature(topoCache, topoCache.objects[objKey]);
+        if (type === 'municipalities') {
+          muniLayers.clear();
+          muniBounds.clear();
+        }
+
+        const geojson = topojson.feature(topoCache, topoCache.objects[type]);
 
         currentGeoLayer = L.geoJSON(geojson, {
-          style: getStyle,
+          style: styleForFeature,
           onEachFeature: (feature, layer) => {
             const name = feature.properties?.name;
             if (name) {
               layer.bindTooltip(name, { className: 'glass-tip', sticky: true, direction: 'top' });
             }
+
+            if (type === 'municipalities') {
+              const rawId = String(feature.id ?? feature.properties?.id ?? '').trim();
+              if (rawId) {
+                const cod = rawId.padStart(5, '0');
+                muniLayers.set(cod, layer);
+                muniBounds.set(cod, layer.getBounds());
+              }
+            }
+
             layer.on({
-              mouseover: (e) => { if (e.target !== selectedLayer) e.target.setStyle(hoverStyle); },
-              mouseout: (e) => { if (e.target !== selectedLayer) currentGeoLayer.resetStyle(e.target); },
+              mouseover: (e) => {
+                if (e.target !== selectedLayer) {
+                  e.target.setStyle({ weight: 1.8, color: '#be123c' });
+                }
+              },
+              mouseout: (e) => {
+                if (e.target !== selectedLayer) {
+                  e.target.setStyle(styleForFeature(feature));
+                }
+              },
               click: (e) => {
-                if (selectedLayer) currentGeoLayer.resetStyle(selectedLayer);
+                if (selectedLayer) {
+                  selectedLayer.setStyle(styleForFeature(selectedLayer.feature));
+                }
                 selectedLayer = e.target;
-                e.target.setStyle(activeStyle);
+                e.target.setStyle({ weight: 2.2, color: '#9f1239' });
                 updatePanel(feature, type);
-                map.fitBounds(e.target.getBounds(), { padding: [50, 50], maxZoom: 11 });
+                map.fitBounds(e.target.getBounds(), { padding: [55, 55], maxZoom: 11 });
               }
             });
           }
@@ -479,6 +911,22 @@
       }
     }
 
+    // Bucle de ingresos por segundo
+    setInterval(() => {
+      if (!game.started) return;
+      game.pp += game.incomePerSec;
+      updateHUD();
+      if (document.getElementById('policiesDrawer').classList.contains('open')) {
+        renderPolicies();
+      }
+    }, 1000);
+
+    document.getElementById('policyToggle').addEventListener('click', () => {
+      const drawer = document.getElementById('policiesDrawer');
+      drawer.classList.toggle('open');
+      if (drawer.classList.contains('open')) renderPolicies();
+    });
+
     document.querySelectorAll('.layer-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.layer-btn').forEach(b => b.classList.remove('active'));
@@ -487,7 +935,8 @@
       });
     });
 
-    loadLayer('autonomous_regions');
+    loadLayer('municipalities');
+    updateHUD();
   </script>
 </body>
 </html>
