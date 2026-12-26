@@ -3,21 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mapa Interactivo de España — Glass UI</title>
+  <title>España Minimalista — Glass UI</title>
 
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
   <style>
     :root {
-      --glass-bg: rgba(255, 255, 255, 0.56);
-      --glass-bg-strong: rgba(255, 255, 255, 0.72);
-      --glass-border: rgba(255, 255, 255, 0.78);
-      --glass-border-bottom: rgba(255, 255, 255, 0.25);
-      --glass-shadow: 0 20px 50px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      --glass-bg: rgba(255, 255, 255, 0.58);
+      --glass-bg-strong: rgba(255, 255, 255, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.85);
+      --glass-border-bottom: rgba(255, 255, 255, 0.35);
+      --glass-shadow: 0 24px 60px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95);
       --text-main: #0f172a;
       --text-muted: #475569;
       --accent: #007aff;
-      --radius: 26px;
+      --radius: 28px;
     }
 
     * {
@@ -31,25 +31,32 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: linear-gradient(135deg, #c7d2fe 0%, #e0f2fe 45%, #fce7f3 100%);
+      /* Fondo minimalista estilo iOS mesh gradient (sin mapa detrás) */
+      background:
+        radial-gradient(circle at 15% 20%, rgba(191, 219, 254, 0.95) 0%, transparent 45%),
+        radial-gradient(circle at 85% 15%, rgba(233, 213, 255, 0.85) 0%, transparent 42%),
+        radial-gradient(circle at 50% 85%, rgba(186, 230, 253, 0.9) 0%, transparent 50%),
+        #eef2f7;
     }
 
     #map {
       position: absolute;
       inset: 0;
       z-index: 1;
+      background: transparent !important;
     }
 
     .glass {
       background: var(--glass-bg);
-      backdrop-filter: blur(26px) saturate(190%);
-      -webkit-backdrop-filter: blur(26px) saturate(190%);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
       border: 1px solid var(--glass-border);
       border-bottom-color: var(--glass-border-bottom);
       border-right-color: var(--glass-border-bottom);
       box-shadow: var(--glass-shadow);
     }
 
+    /* Selector superior izquierdo */
     .layer-dock {
       position: absolute;
       top: 20px;
@@ -70,15 +77,20 @@
       padding: 9px 16px;
       border-radius: 999px;
       cursor: pointer;
-      transition: all 0.25s ease;
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .layer-btn:hover {
+      color: var(--text-main);
     }
 
     .layer-btn.active {
-      background: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.95);
       color: var(--accent);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
     }
 
+    /* Panel lateral derecho iOS Glass */
     .info-panel {
       position: absolute;
       top: 20px;
@@ -110,14 +122,15 @@
 
     .flag-box {
       width: 100%;
-      height: 150px;
+      height: 158px;
       border-radius: 18px;
       overflow: hidden;
-      background: #e2e8f0;
-      border: 1px solid rgba(255, 255, 255, 0.8);
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.9);
       display: flex;
       align-items: center;
       justify-content: center;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
     }
 
     .flag-box img {
@@ -129,15 +142,16 @@
     .region-title {
       font-size: 26px;
       font-weight: 700;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.025em;
       color: var(--text-main);
       line-height: 1.15;
     }
 
     .region-sub {
-      font-size: 14px;
+      font-size: 13.5px;
       color: var(--text-muted);
       margin-top: -10px;
+      line-height: 1.4;
     }
 
     .stats-grid {
@@ -148,7 +162,7 @@
 
     .stat-card {
       background: var(--glass-bg-strong);
-      border: 1px solid rgba(255, 255, 255, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.9);
       border-radius: 18px;
       padding: 14px;
       display: flex;
@@ -161,16 +175,18 @@
     }
 
     .stat-label {
-      font-size: 11px;
-      font-weight: 600;
+      font-size: 10.5px;
+      font-weight: 700;
       text-transform: uppercase;
+      letter-spacing: 0.05em;
       color: var(--text-muted);
     }
 
     .stat-value {
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 700;
       color: var(--text-main);
+      word-break: break-word;
     }
 
     .loading-pill {
@@ -186,6 +202,36 @@
       display: none;
     }
 
+    /* Tooltip flotante minimalista */
+    .leaflet-tooltip.glass-tip {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 10px;
+      color: #0f172a;
+      font-weight: 600;
+      font-size: 12px;
+      padding: 5px 10px;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+    }
+    .leaflet-tooltip.glass-tip::before {
+      display: none;
+    }
+
+    .leaflet-control-zoom {
+      border: none !important;
+      box-shadow: none !important;
+      margin: 0 0 24px 20px !important;
+    }
+    .leaflet-control-zoom a {
+      background: var(--glass-bg-strong) !important;
+      backdrop-filter: blur(16px);
+      color: var(--text-main) !important;
+      border: 1px solid var(--glass-border) !important;
+      border-radius: 12px !important;
+      margin-bottom: 6px;
+    }
+
     @media (max-width: 768px) {
       .info-panel {
         top: auto;
@@ -193,7 +239,7 @@
         right: 12px;
         bottom: 12px;
         width: auto;
-        max-height: 46vh;
+        max-height: 44vh;
       }
     }
   </style>
@@ -218,7 +264,7 @@
     </div>
 
     <h1 class="region-title" id="pName">Reino de España</h1>
-    <p class="region-sub" id="pSub">Pulsa en cualquier territorio del mapa para ver su bandera y población.</p>
+    <p class="region-sub" id="pSub">Pulsa en cualquier comunidad, provincia o municipio para ver sus datos y bandera.</p>
 
     <div class="stats-grid">
       <div class="stat-card">
@@ -240,35 +286,61 @@
   <script src="https://unpkg.com/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 
   <script>
-    // Mapa base gratuito de OpenStreetMap (SIN API KEY)
-    const map = L.map('map', { minZoom: 5, maxZoom: 14 }).setView([40.0, -3.7], 6);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors',
-      maxZoom: 19
-    }).addTo(map);
+    // Mapa sin tiles de fondo, con preferCanvas para máxima nitidez y fluidez en municipios
+    const map = L.map('map', {
+      preferCanvas: true,
+      minZoom: 5,
+      maxZoom: 15,
+      zoomControl: true,
+      attributionControl: false
+    }).setView([40.0, -3.5], 6);
 
-    // Datos reales de Comunidades Autónomas (sin depender de archivos externos)
+    map.zoomControl.setPosition('bottomleft');
+
+    // Datos reales de las 17 Comunidades + Ceuta y Melilla
     const CCAA_DATA = {
-      '01': { pop: 8619616, flag: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Flag_of_Andaluc%C3%ADa.svg/640px-Flag_of_Andaluc%C3%ADa.svg.png' },
-      '02': { pop: 1347834, flag: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Flag_of_Aragon.svg/640px-Flag_of_Aragon.svg.png' },
-      '03': { pop: 1008028, flag: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Flag_of_Asturias.svg/640px-Flag_of_Asturias.svg.png' },
-      '04': { pop: 1219404, flag: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/Flag_of_the_Balearic_Islands.svg/640px-Flag_of_the_Balearic_Islands.svg.png' },
-      '05': { pop: 2228862, flag: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/Flag_of_the_Canary_Islands.svg/640px-Flag_of_the_Canary_Islands.svg.png' },
-      '06': { pop: 590851,  flag: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Flag_of_Cantabria.svg/640px-Flag_of_Cantabria.svg.png' },
-      '07': { pop: 2388350, flag: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/Flag_of_Castile_and_Le%C3%B3n.svg/640px-Flag_of_Castile_and_Le%C3%B3n.svg.png' },
-      '08': { pop: 2098853, flag: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Flag_of_Castile-La_Mancha.svg/640px-Flag_of_Castile-La_Mancha.svg.png' },
-      '09': { pop: 8012231, flag: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Flag_of_Catalonia.svg/640px-Flag_of_Catalonia.svg.png' },
-      '10': { pop: 5319285, flag: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/00/Flag_of_the_Valencian_Community_%282x3%29.svg/640px-Flag_of_the_Valencian_Community_%282x3%29.svg.png' },
-      '11': { pop: 1054681, flag: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Flag_of_Extremadura_%28with_coat_of_arms%29.svg/640px-Flag_of_Extremadura_%28with_coat_of_arms%29.svg.png' },
-      '12': { pop: 2705833, flag: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Flag_of_Galicia.svg/640px-Flag_of_Galicia.svg.png' },
-      '13': { pop: 7001715, flag: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Flag_of_the_Community_of_Madrid.svg/640px-Flag_of_the_Community_of_Madrid.svg.png' },
-      '14': { pop: 1568492, flag: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Flag_of_the_Region_of_Murcia.svg/640px-Flag_of_the_Region_of_Murcia.svg.png' },
-      '15': { pop: 678333,  flag: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Bandera_de_Navarra.svg/640px-Bandera_de_Navarra.svg.png' },
-      '16': { pop: 2227684, flag: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Flag_of_the_Basque_Country.svg/640px-Flag_of_the_Basque_Country.svg.png' },
-      '17': { pop: 324184,  flag: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/Flag_of_La_Rioja_%28with_coat_of_arms%29.svg/640px-Flag_of_La_Rioja_%28with_coat_of_arms%29.svg.png' },
-      '18': { pop: 83179,   flag: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/fd/Flag_Ceuta.svg/640px-Flag_Ceuta.svg.png' },
-      '19': { pop: 85985,   flag: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f7/Flag_of_Melilla.svg/640px-Flag_of_Melilla.svg.png' }
+      '01': { name: 'Andalucía', pop: 8619616, flag: 'https://upload.wikimedia.org/wikipedia/commons/2/20/Flag_of_Andaluc%C3%ADa.svg' },
+      '02': { name: 'Aragón', pop: 1347834, flag: 'https://upload.wikimedia.org/wikipedia/commons/1/18/Flag_of_Aragon.svg' },
+      '03': { name: 'Asturias', pop: 1008028, flag: 'https://upload.wikimedia.org/wikipedia/commons/3/3e/Flag_of_Asturias.svg' },
+      '04': { name: 'Illes Balears', pop: 1219404, flag: 'https://upload.wikimedia.org/wikipedia/commons/7/7b/Flag_of_the_Balearic_Islands.svg' },
+      '05': { name: 'Canarias', pop: 2228862, flag: 'https://upload.wikimedia.org/wikipedia/commons/b/b0/Flag_of_the_Canary_Islands.svg' },
+      '06': { name: 'Cantabria', pop: 590851, flag: 'https://upload.wikimedia.org/wikipedia/commons/3/30/Flag_of_Cantabria.svg' },
+      '07': { name: 'Castilla y León', pop: 2388350, flag: 'https://upload.wikimedia.org/wikipedia/commons/1/13/Flag_of_Castile_and_Le%C3%B3n.svg' },
+      '08': { name: 'Castilla-La Mancha', pop: 2098853, flag: 'https://upload.wikimedia.org/wikipedia/commons/a/a4/Flag_of_Castile-La_Mancha.svg' },
+      '09': { name: 'Cataluña', pop: 8012231, flag: 'https://upload.wikimedia.org/wikipedia/commons/c/ce/Flag_of_Catalonia.svg' },
+      '10': { name: 'Comunitat Valenciana', pop: 5319285, flag: 'https://upload.wikimedia.org/wikipedia/commons/0/00/Flag_of_the_Valencian_Community_%282x3%29.svg' },
+      '11': { name: 'Extremadura', pop: 1054681, flag: 'https://upload.wikimedia.org/wikipedia/commons/4/4d/Flag_of_Extremadura_%28with_coat_of_arms%29.svg' },
+      '12': { name: 'Galicia', pop: 2705833, flag: 'https://upload.wikimedia.org/wikipedia/commons/6/64/Flag_of_Galicia.svg' },
+      '13': { name: 'Comunidad de Madrid', pop: 7001715, flag: 'https://upload.wikimedia.org/wikipedia/commons/9/9c/Flag_of_the_Community_of_Madrid.svg' },
+      '14': { name: 'Región de Murcia', pop: 1568492, flag: 'https://upload.wikimedia.org/wikipedia/commons/a/a5/Flag_of_the_Region_of_Murcia.svg' },
+      '15': { name: 'Navarra', pop: 678333, flag: 'https://upload.wikimedia.org/wikipedia/commons/3/36/Bandera_de_Navarra.svg' },
+      '16': { name: 'País Vasco', pop: 2227684, flag: 'https://upload.wikimedia.org/wikipedia/commons/2/2d/Flag_of_the_Basque_Country.svg' },
+      '17': { name: 'La Rioja', pop: 324184, flag: 'https://upload.wikimedia.org/wikipedia/commons/d/db/Flag_of_La_Rioja_%28with_coat_of_arms%29.svg' },
+      '18': { name: 'Ceuta', pop: 83179, flag: 'https://upload.wikimedia.org/wikipedia/commons/f/fd/Flag_Ceuta.svg' },
+      '19': { name: 'Melilla', pop: 85985, flag: 'https://upload.wikimedia.org/wikipedia/commons/f/f7/Flag_of_Melilla.svg' }
     };
+
+    // Normaliza texto para buscar también por nombre si fallase el ID
+    function norm(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim();
+    }
+
+    function findCCAA(codigo, name) {
+      if (CCAA_DATA[codigo]) return { key: codigo, data: CCAA_DATA[codigo] };
+      const n = norm(name);
+      for (const [key, data] of Object.entries(CCAA_DATA)) {
+        const dn = norm(data.name);
+        if (n && (n.includes(dn) || dn.includes(n))) return { key, data };
+      }
+      if (n.includes('balear')) return { key: '04', data: CCAA_DATA['04'] };
+      if (n.includes('valencia')) return { key: '10', data: CCAA_DATA['10'] };
+      if (n.includes('euskadi') || n.includes('vasco')) return { key: '16', data: CCAA_DATA['16'] };
+      return null;
+    }
 
     const TOPO_URL = 'https://cdn.jsdelivr.net/npm/es-atlas@0.5.0/es/municipalities.json';
     let topoCache = null;
@@ -278,21 +350,43 @@
 
     const loadingEl = document.getElementById('loading');
 
-    const defaultStyle = () => ({
-      color: 'rgba(255, 255, 255, 0.9)',
-      weight: currentType === 'municipalities' ? 0.4 : 1.4,
-      fillColor: '#007aff',
-      fillOpacity: 0.16
+    const getStyle = () => ({
+      color: currentType === 'municipalities'
+        ? 'rgba(15, 23, 42, 0.28)'
+        : 'rgba(255, 255, 255, 0.95)',
+      weight: currentType === 'municipalities' ? 0.35 : (currentType === 'provinces' ? 0.9 : 1.5),
+      fillColor: currentType === 'municipalities' ? '#ffffff' : '#ffffff',
+      fillOpacity: currentType === 'municipalities' ? 0.72 : 0.78
     });
 
-    const hoverStyle = { weight: 2.2, color: '#fff', fillColor: '#007aff', fillOpacity: 0.34 };
-    const activeStyle = { weight: 2.8, color: '#fff', fillColor: '#5856d6', fillOpacity: 0.5 };
+    const hoverStyle = {
+      color: '#007aff',
+      weight: currentType === 'municipalities' ? 1.2 : 2,
+      fillColor: '#dbeafe',
+      fillOpacity: 0.92
+    };
 
-    function updatePanel(props, type) {
+    const activeStyle = {
+      color: '#007aff',
+      weight: 2.2,
+      fillColor: '#007aff',
+      fillOpacity: 0.28
+    };
+
+    function updatePanel(feature, type) {
+      const props = feature.properties || {};
       const name = props.name || 'Territorio';
-      const rawId = String(props.id ?? '').trim();
-      const codigo = type === 'municipalities' ? rawId.padStart(5, '0') : rawId.padStart(2, '0');
-      const ccaaKey = codigo.slice(0, 2);
+
+      // Corrección clave: leer feature.id primero (donde lo guarda es-atlas)
+      const rawId = String(feature.id ?? props.id ?? props.codigo ?? '').trim();
+      let codigo = rawId
+        ? rawId.padStart(type === 'municipalities' ? 5 : 2, '0')
+        : '';
+
+      const matchCCAA = findCCAA(codigo.slice(0, 2), name);
+      if ((!codigo || codigo === '00') && matchCCAA && type === 'autonomous_regions') {
+        codigo = matchCCAA.key;
+      }
 
       const labels = {
         autonomous_regions: 'Comunidad Autónoma',
@@ -305,20 +399,19 @@
       document.getElementById('pCode').textContent = codigo || '—';
       document.getElementById('pLayer').textContent = labels[type];
 
-      const info = CCAA_DATA[ccaaKey];
-
-      // Bandera con fallback automático a la de España si falla la red
       const flagImg = document.getElementById('pFlag');
       flagImg.onerror = () => { flagImg.src = 'https://flagcdn.com/w640/es.png'; };
-      flagImg.src = (info && info.flag) ? info.flag : 'https://flagcdn.com/w640/es.png';
+      flagImg.src = matchCCAA ? matchCCAA.data.flag : 'https://flagcdn.com/w640/es.png';
+      flagImg.alt = `Bandera de ${name}`;
 
-      // Población
-      if (type === 'autonomous_regions' && info) {
-        document.getElementById('pPop').textContent = info.pop.toLocaleString('es-ES') + ' hab.';
-        document.getElementById('pSub').textContent = 'Datos oficiales integrados en el mapa.';
+      if (type === 'autonomous_regions' && matchCCAA) {
+        document.getElementById('pPop').textContent = matchCCAA.data.pop.toLocaleString('es-ES') + ' hab.';
+        document.getElementById('pSub').textContent = 'Población oficial del territorio seleccionado.';
       } else {
-        document.getElementById('pPop').textContent = 'Pendiente de CSV/JSON';
-        document.getElementById('pSub').textContent = 'Bandera de la comunidad autónoma asociada.';
+        document.getElementById('pPop').textContent = 'Pendiente de JSON';
+        document.getElementById('pSub').textContent = matchCCAA
+          ? `Bandera de ${matchCCAA.data.name}.`
+          : 'Conecta tu archivo poblacion.json para ver este nivel.';
       }
     }
 
@@ -338,18 +431,25 @@
         const geojson = topojson.feature(topoCache, topoCache.objects[objKey]);
 
         currentGeoLayer = L.geoJSON(geojson, {
-          style: defaultStyle,
+          style: getStyle,
           onEachFeature: (feature, layer) => {
+            const name = feature.properties?.name;
+            if (name) {
+              layer.bindTooltip(name, { className: 'glass-tip', sticky: true, direction: 'top' });
+            }
             layer.on({
-              mouseover: (e) => { if (e.target !== selectedLayer) e.target.setStyle(hoverStyle); },
-              mouseout: (e) => { if (e.target !== selectedLayer) currentGeoLayer.resetStyle(e.target); },
+              mouseover: (e) => {
+                if (e.target !== selectedLayer) e.target.setStyle(hoverStyle);
+              },
+              mouseout: (e) => {
+                if (e.target !== selectedLayer) currentGeoLayer.resetStyle(e.target);
+              },
               click: (e) => {
                 if (selectedLayer) currentGeoLayer.resetStyle(selectedLayer);
                 selectedLayer = e.target;
                 e.target.setStyle(activeStyle);
-                e.target.bringToFront();
-                updatePanel(feature.properties || {}, type);
-                map.fitBounds(e.target.getBounds(), { padding: [60, 60], maxZoom: 11 });
+                updatePanel(feature, type);
+                map.fitBounds(e.target.getBounds(), { padding: [50, 50], maxZoom: 11 });
               }
             });
           }
