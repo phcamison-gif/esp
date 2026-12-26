@@ -362,6 +362,11 @@
     let currentGeoLayer = null;
     let selectedLayer = null;
     let currentType = 'autonomous_regions';
+    let muniPop = {};
+    fetch('./poblacion.json')
+      .then(r => r.json())
+      .then(data => { muniPop = data; })
+      .catch(() => console.warn('Aún no se ha subido poblacion.json'));
 
     const loadingEl = document.getElementById('loading');
 
@@ -421,11 +426,14 @@
         document.getElementById('pSub').textContent = matchCCAA
           ? `Provincia de ${matchCCAA.data.name}.`
           : 'Población provincial oficial.';
-      } else {
-        document.getElementById('pPop').textContent = 'Pendiente de JSON';
+      } else if (type === 'municipalities') {
+        const p = muniPop[codigo];
+        document.getElementById('pPop').textContent = p !== undefined
+          ? p.toLocaleString('es-ES') + ' hab.'
+          : 'Sin dato en JSON';
         document.getElementById('pSub').textContent = matchCCAA
           ? `Municipio de ${matchCCAA.data.name}.`
-          : 'Conecta poblacion.json para ver este municipio.';
+          : 'Municipio de España.';
       }
     }
 
